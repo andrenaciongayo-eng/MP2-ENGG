@@ -4,7 +4,7 @@
 #include <iostream>
 #include <fstream>
 #include <cstdio>
-#include <ctime>              // today's date (birthday and movie date checks)
+#include <ctime>              
 
 using namespace std;
 
@@ -26,10 +26,6 @@ const string MOVIE_RATINGS[NUM_MOVIE_RATINGS] = {"G", "PG", "R-13", "R-16", "R-1
 const int NUM_CINEMA_TYPES = 7;
 const string CINEMA_TYPES[NUM_CINEMA_TYPES] = {"Regular", "IMAX", "IMAX with 3D", "Digital Theater",
                                                "ScreenX", "Director's Club", "4DX"};
-
-const int NUM_EMAIL_DOMAINS = 5;
-const string EMAIL_DOMAINS[NUM_EMAIL_DOMAINS] = {"gmail.com", "yahoo.com", "outlook.com",
-                                                 "hotmail.com", "icloud.com"};
 
 const int MAX_MOVIES = 50;
 const int MAX_CINEMAS = 50;
@@ -343,7 +339,8 @@ bool isValidContact(const string &contact) {
     return true;
 }
 
-// One '@' with something before it, and a domain that is one of EMAIL_DOMAINS
+// One '@' with something before it, and any domain such as "school.edu.ph":
+// letters, digits, '-' and '.' only; at least one '.'; no empty parts; ends in 2+ letters
 bool isValidEmail(const string &email) {
     int len = textLength(email);
     int atPos = -1;
@@ -355,7 +352,27 @@ bool isValidEmail(const string &email) {
         }
     }
     if (atPos < 1) return false;                // missing '@' or nothing before it
-    return (findChoice(EMAIL_DOMAINS, NUM_EMAIL_DOMAINS, cutText(email, atPos + 1, len)) != -1);
+
+    int start = atPos + 1;                      // first character of the domain
+    int lastDot = -1;
+    if (start >= len) return false;
+    for (int i = start; i < len; i++) {
+        char c = email[i];
+        if (c == '.') {
+            if (i == start || email[i - 1] == '.') return false;   // empty part
+            lastDot = i;
+        } else if (c == '-') {
+            if (i == start || i == len - 1 || email[i - 1] == '.' || email[i + 1] == '.') return false;
+        } else if (!isLetterChar(c) && !isDigitChar(c)) {
+            return false;
+        }
+    }
+    if (lastDot == -1 || lastDot == len - 1) return false;         // needs a '.', not at the end
+    if (len - lastDot - 1 < 2) return false;                       // ending such as "com" has 2+ letters
+    for (int i = lastDot + 1; i < len; i++) {
+        if (!isLetterChar(email[i])) return false;
+    }
+    return true;
 }
 
 // ---------- Screen helpers ----------
@@ -511,11 +528,7 @@ string askContact() {
 string askEmail() {
     string email = getNonEmptyLine(" Email address : ");
     while (!isValidEmail(email)) {
-        cout << "  ! Invalid email. Accepted: ";
-        for (int i = 0; i < NUM_EMAIL_DOMAINS; i++) {
-            cout << (i > 0 ? ", @" : "@") << EMAIL_DOMAINS[i];
-        }
-        cout << "\n";
+        cout << "  ! Invalid email. Use the form name@domain.com (no spaces).\n";
         email = getNonEmptyLine(" Email address : ");
     }
     return email;
